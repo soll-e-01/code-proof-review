@@ -1,0 +1,56 @@
+@title Leanified Hoare Logic과 code-proof: LLM이 쓰고 Lean 커널이 검사하는 프로그램 증명
+@sub 메타의 블로그 “Code Proof For Everybody”, 기술 보고서 “Leanified Hoare Logic”(LHL), 공개 저장소를 다룬 리뷰
+@info 2026년 12월
+@abstract LHL에서는 Lean 커널·채점 프로그램·의미구조 정의·명제만 신뢰한다. 연구진의 실험에서 의미구조 위의 증명은 최종 성공률이 가장 높은 방법보다 6.6~12.0%p 낮았고, 적은 검사 횟수에서는 검증 조건 생성기를 쓴 방법이 앞서거나 같았다. 이 글의 예시에서 에이전트의 첫 명세는 점검을 통과했지만 아무 일도 하지 않는 함수를 받아들였다. 커널 밖에는 번역·의미구조와 명세가 남는다.
+@h1 1. 서론
+테스트와 퍼징은 일부 입력만 확인하지만 증명은 범위 안의 모든 입력에서 성립한다. 대가는 루프 불변식 같은 주석과 SMT solver가 늘 풀지는 못하는 논리식이었다. 2026년에는 대규모 언어 모델(LLM) 에이전트가 실제 시스템의 증명을 쓴 사례가 이어졌고, 메타 연구진도 그 역할을 에이전트가 맡을 수 있다고 본다. 이 글에서는 블로그[1]·기술 보고서[2]·공개 저장소[3–5]로 LHL의 구조와 실험을 정리하고, code-proof 스킬을 적용한 예로 이 방식이 무엇을 보장하고 무엇을 가정하는지 살펴본다.
+@h1 2. 배경: 호어 논리와 기계 검사
+호어 트리플 {P} C {Q}는 전조건 P를 만족하는 상태에서 C를 실행해 끝나면 후조건 Q를 만족함을 뜻한다[6]. 의미구조(semantics)는 프로그램의 동작을 정한 정의이고, 호어 논리의 추론 규칙은 그 위에서 증명하는 정리다. 검증 조건(verification condition)은 프로그램과 주석에서 만든 논리식으로, 모두 증명하면 명세가 성립한다[7]. 증명 보조기(proof assistant) Lean[8]은 작은 커널로 증명을 검사하므로, 명제와 공리가 그대로면 작성자와 상관없이 통과한 정리는 성립한다.
+@h1 3. LHL의 구조
+연구진은 Appel의 foundational proof-carrying code(FPCC)[9], 곧 증명을 검사하는 작은 프로그램과 의미구조만 신뢰하는 방식을 다시 도입한다.
+@fig figures/k01_LHL구조.png | 16
+@figcap 그림 1 LHL에서 신뢰하는 것과 커널이 검사하는 것(위), 실제 코드로 가는 세 갈래(아래)
+LHL은 작은 명령형 언어(배열·절차·while 등, 힙 없음)와 big-step 의미구조(규칙 39개)를 Lean에 정의한다(deep embedding). `Holds spec prog`는 전조건을 만족하는 모든 초기 상태에서 결함 없이 실행되고 끝나면 후조건을 만족한다는 명제다. 반박은 결함이나 후조건 위반에 이르는 초기 상태 하나를 인터프리터로 실행해 보인다.
+네 방법 가운데 opsem은 의미구조 위에서 바로, hoare는 호어 논리의 규칙으로, wp는 상태 하나에서 출발하는 기호 실행의 규칙으로(Dijkstra의 최약 전조건[10]과 다름), vcgen은 생성기가 만든 검증 조건을 증명해 끝낸다. 뒤의 셋에서는 루프 불변식과 절차의 명세를 에이전트가 제공한다.
+세 논리에서 규칙으로 증명한 것은 `Holds`로도 성립하고(soundness) 불변식과 명세를 정확히 주면 거꾸로도 성립함(relative completeness)을 연구진이 Lean으로 증명해, 생성기와 규칙은 신뢰할 것에 들지 않는다. 채점 프로그램(grader)은 완성하지 않은 증명(`sorry`)이 없는지, 표준 공리 세 개 외의 공리가 없는지, 명제가 내준 것과 같은지 본다. 신뢰할 것은 연구진이 든 Lean 커널과 의미구조 정의, 이 글이 과제의 구성에서 더한 채점 프로그램과 명제 네 가지다(그림 1의 “신뢰함” 칸). LLM 에이전트와 정적 분석·SMT solver(설계)는 신뢰하지 않는(untrusted) 도구다.
+@h1 4. 실험 결과
+벤치마크는 Textbook-83, SV-COMP[11]의 C 프로그램을 번역한 SVD-100, C 라이브러리 함수 CLIB-106이다. 맨 위 명세는 과제가 제공하므로 명세를 쓰는 일은 실험에 들지 않는다(이 글의 해석). 모델은 Muse Wonder 하나로 과제·방법마다 한 번 실행했고(예산은 Lean 검사 횟수), 연구진도 초기 실험이라고 한다.
+@tabcap 표 1 벤치마크와 검사 횟수에 따른 네 증명 방법의 성공률(%)
+@table figures/표1_성공률.txt | 4.6, 2.4, 2.4, 2.4, 2.4, 2.4
+@tabnote 주: ① 검사 5·11회 값은 가장 큰 예산으로 한 번 돌린 결과에서 그 횟수 안에 끝낸 것을 다시 센 값으로, 에이전트가 작은 예산을 들어도 똑같이 동작한다는 가정이 들어간다. ② Textbook-83에는 네 방법이 모두 반박한 성립하지 않는 과제 23개가 포함되어 있다(성립 60개만 보면 25회에서 차이는 10%p). ③ CLIB-106은 성립 과제만 있고 20회일 때는 vcgen 48.1%, 나머지 34.0~41.5%다. 자료: Pichardie 등[2]
+적은 검사 횟수에서는 vcgen이 앞서거나 같았다(표 1의 5회·11회 열). 최종에서는 opsem이 세 벤치마크 모두 가장 높은 방법보다 6.6~12.0%p 낮았고, 나머지 셋은 서로 5%p 이내였다. 연구진의 요약은 “The method changes the speed more than the final success.”다.
+연구진은 vcgen에서는 생성기가 추론의 일부를 미리 하고 opsem에서는 에이전트가 손으로 다시 한다고 보며, 생성기가 Lean에 무거운 프로토타입이므로 결과가 달라질 수 있다고 적는다. 순수 의미구조 추론이 이 정도로 해낸 것에 놀랐다며, 검증 조건 생성 같은 기법이 없는 곳에서도 바로 쓸 수 있는 이 증명으로 검증기를 시작해 사람과 LLM이 함께 개선한다고 한다.
+이 글이 보기에, 한 번씩 실행한 실험이므로 과제 6~12개의 차이가 작은 것인지는 정할 수 없다. 그런 기법이 잘 발달한 순차 프로그램 밖의 예로 연구진이 든 동적 메모리 할당도 실험의 언어에 없고, 연구진도 힙이 있는 증명은 결과가 아직 말하지 못한다고 적었다.
+@h1 5. 실제 코드로: Breeze·Flight·Cert
+4절의 과제와 달리 실제 코드에 쓰는 길을 메타는 의미구조를 얻는 곳에 따라 세 갈래(lane)로 나눠 에이전트 스킬(Agent Skills, 절차 문서와 스크립트 묶음)[12] code-proof에 담았다. 세 갈래 모두 Lean으로 옮긴 코드가 원본과 같은 일을 하는지는 커널이 보지 않는다(그림 1 아래 표의 회색 칸).
+Breeze는 LLM이 함수를 LHL 언어로 옮겨 버그를 찾는다. 메타는 Project J(이름만 밝힌 자체 보고) 첫 회차에서 버그 수백 개를 찾았다고 적지만[1] 확인 방법은 적지 않았다. Flight는 번역을 도구가 하고, 의미구조는 LLM이 필요한 부분만 만들어 컴파일러 적합성 시험으로 확인한다.
+Cert는 순차 C만 다루고 Lean으로 옮긴 CompCert의 C 의미구조를 신뢰한다. 메타는 경로 순회(path traversal) 취약점을 고친 Apache 2.4.51의 경로 처리가, 명세가 다루는 모든 요청 경로에서 일치를 찾아 돌아오면 `Alias` 디렉터리 뒤에 `.`·`..` 조각이 없는 접미사를 붙인 결과를 낸다고 증명했고, 이는 특정 보안 성질일 뿐 코드가 의도한 모든 일은 아니라고 적는다[1].
+@h1 6. 적용 예시: Breeze로 transfer 함수 검사
+이 예시는 한 에이전트(Claude Code의 Claude Opus 5.5)가 만들었다. `transfer` 함수 두 개와 docstring, 테스트 3개를 만들고 버그를 알고 넣었고 테스트는 버그가 있는 함수도 통과하게 했다. 인코딩·명세·증명도 Breeze 절차를 따라 작성했고(사람의 승인 없음), 판정은 검사 스크립트가 Lean 커널을 불러 냈다.
+@fig figures/k02_이체예시.png | 16
+@figcap 그림 2 두 transfer 함수의 다른 줄, docstring과 명세 ①·②, 함수 셋의 테스트·명세 판정
+버그가 있는 함수는 두 원소를 먼저 읽고 나중에 써서 `src` = `dst`이고 `amount` > 0이면 합이 는다. 반례 `transfer([5, 0], 0, 0, 3)` → `[8, 0]`은 커널이 검사했고 원본에서도 같은 결과가 나왔다. 수정한 함수의 판정 “인코딩에서 버그를 찾지 못함”은 인코딩이 전조건을 만족하는 모든 입력에서 명세를 지킨다는 증명이다. 원본과 인코딩이 같다는 것은 둘을 입력 108개로 돌린 대조와 기록 파일(`LEDGER.md`)의 논증에 달려 있다.
+명세 ①은 docstring 문장 2·3만 담았다. 스킬의 명세 점검은 통과했지만, 점검에 선택한 틀린 출력 셋이 모두 합을 바꾸는 것이었다. 이 빠짐은 판정 뒤 이 글의 개요를 검토한 다른 모델 세션이 처음 지적했다. 아무 일도 하지 않는 함수가 명세 ①을 만족함을 Lean으로 증명했고, 문장 1까지 담은 명세 ②로는 이 함수가 반박되고 수정한 함수는 다시 증명되었다(그림 2).
+“증명됨”이라는 판정의 모양은 명세에 빠진 것이 있는지와 상관없이 같다. 명세 점검에 더할 것은 틀린 출력에 “아무것도 바뀌지 않은 출력”을 넣는 것이다.
+@h1 7. 학계·업계 흐름
+증명의 비용이 낮아지면 어려운 것은 증명할 대상을 정하는 일이다[13, 14]. CLEVER 감사[15]에서는 기준 명세 161개 중 80개에 오류가 있다고 볼 여지가 있었다. MIT[16], Anthropic과 Theorem[17], DeepMind[13]는 RISC-V·AArch64 기계어에서 증명해 소스의 번역과 컴파일러 대신 명령어 집합과 그 둘레의 모델을 신뢰한다. 의미구조를 어떻게 신뢰할지는 그곳에도 남는다(이 글의 해석).
+@h1 8. 한계와 맺음
+이 글이 보기에 증명은 명세와 번역(Flight·Cert에서는 의미구조까지)이 맞는 만큼만 말한다(6절). 메타도 “A proof is airtight, but only within its own world”라고 적는다[1]. LHL 언어 안에서는 커널이 검사한 명제가 보장되고, 실제 코드에서는 번역·의미구조·명세가 가정으로 남는다. 연구진은 다른 연구자들의 참여를 요청했다[2].
+@refs 참고문헌
+[1] Meta Superintelligence Labs, "Code Proof For Everybody", Meta AI Research blog, Dec. 14, 2026. https://research.meta.ai/blog/code-proof-for-everybody
+[2] D. Pichardie et al., "Leanified Hoare Logic", arXiv:2612.19763 [cs.PL], Dec. 2026. https://arxiv.org/abs/2612.19763
+[3] Meta, code-proof, GitHub repository, https://github.com/facebookresearch/code-proof (accessed 2026-12-16)
+[4] Meta, leanified-hoare-logic, GitHub repository, https://github.com/facebookresearch/leanified-hoare-logic (accessed 2026-12-16)
+[5] Meta, proofcert, GitHub repository, https://github.com/facebookresearch/proofcert (accessed 2026-12-16)
+[6] C. A. R. Hoare, "An axiomatic basis for computer programming", Communications of the ACM, 12(10):576–580, 1969. https://doi.org/10.1145/363235.363259
+[7] R. W. Floyd, "Assigning meanings to programs", Proceedings of Symposia in Applied Mathematics (Mathematical Aspects of Computer Science), American Mathematical Society, 19:19–32, 1967. https://doi.org/10.1090/psapm/019/0235771
+[8] L. de Moura and S. Ullrich, "The Lean 4 Theorem Prover and Programming Language", Automated Deduction – CADE 28, LNCS 12699, Springer, pp. 625–635, 2021. https://doi.org/10.1007/978-3-030-79876-5_37
+[9] A. W. Appel, "Foundational proof-carrying code", Proc. 16th Annual IEEE Symposium on Logic in Computer Science (LICS 2001), IEEE Computer Society, pp. 247–256, 2001. https://doi.org/10.1109/LICS.2001.932501
+[10] E. W. Dijkstra, "Guarded commands, nondeterminacy and formal derivation of programs", Communications of the ACM, 18(8):453–457, 1975. https://doi.org/10.1145/360933.360975
+[11] D. Beyer, "Competition on Software Verification and Witness Validation: SV-COMP 2023", Tools and Algorithms for the Construction and Analysis of Systems (TACAS 2023), LNCS 13994, Springer, pp. 495–522, 2023. https://doi.org/10.1007/978-3-031-30820-8_29
+[12] B. Zhang, K. Lazuka, and M. Murag, "Equipping agents for the real world with Agent Skills", Anthropic Engineering, Oct. 16, 2025 (updated Dec. 18, 2025). https://www.anthropic.com/research/equipping-agents-for-the-real-world-with-agent-skills
+[13] S. Chaudhuri et al., "AlphaProof Code: Verifying Signal's Security at the Machine-Code Level", Google DeepMind technical report, Nov. 10, 2026. https://google-deepmind.github.io/code-verification/
+[14] GenProof, "Proofs are cheap now. Specs are next", GenProof blog, Nov. 2, 2026. https://www.genproof.com/blog/quickproof
+[15] A. Sosso, A. Arora, and B. Spitters, "Isomorphism Is Not Enough: An Agentic Audit of Verified Code Generation in Lean", arXiv:2605.23772 [cs.AI], May 2026. https://arxiv.org/abs/2605.23772
+[16] M. F. Kaashoek and N. Zeldovich, "Extending concurrent separation logic to the hardware level to verify the xv6 OS kernel on RISC-V with AI agents", arXiv:2609.04043 [cs.LO], Sep. 2026. https://arxiv.org/abs/2609.04043
+[17] K. Lucas et al., "LLMs are making formal software verification feasible at a much larger scale", Anthropic (with Theorem), Oct. 22, 2026. https://www.anthropic.com/research/formal-verification

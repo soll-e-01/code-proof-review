@@ -1,0 +1,9 @@
+[submodule "vendor/code-proof"]
+	path = vendor/code-proof
+	url = https://github.com/facebookresearch/code-proof.git
+[submodule "vendor/leanified-hoare-logic"]
+	path = vendor/leanified-hoare-logic
+	url = https://github.com/facebookresearch/leanified-hoare-logic.git
+[submodule "vendor/proofcert"]
+	path = vendor/proofcert
+	url = https://github.com/facebookresearch/proofcert.git
