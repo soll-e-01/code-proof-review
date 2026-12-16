@@ -1,0 +1,224 @@
+
+───────────────────────────────────────────────────────────────────────────────────────────────────
+  code-proof 스킬 시연 · transfer 예시
+───────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Breeze 갈래: 에이전트가 파이썬 함수를 LHL 언어로 옮기고 명세를 증명하거나 반박한다.
+  판정은 스킬의 검사 스크립트(breeze_check.py)를 거쳐 Lean 커널이 검사한다.
+  
+   1  코드와 테스트
+   2  명세와 인코딩
+   3  Lean 검사: 버그가 있는 함수
+   4  원본 파이썬에서 반례 재현
+   5  수정한 함수
+   6  명세 점검
+   7  검사 스크립트가 받지 않는 증명
+  
+  예시 함수와 테스트 3개는 이 시연을 위해 작성했고, 버그는 알고 넣었다.
+  Lean 검사 넷은 지금 뒤에서 차례로 시작한다(하나에 약 1분).
+
+
+───────────────────────────────────────────────────────────────────────────────────────────────────
+  1 / 7   코드와 테스트
+───────────────────────────────────────────────────────────────────────────────────────────────────
+
+  examples/transfer/transfer.py  8–18행
+    8  def transfer(bal, src, dst, amount):
+    9      """Move `amount` from account `src` to account `dst`.
+   10  
+   11      Requires 0 <= src < len(bal), 0 <= dst < len(bal), 0 <= amount <= bal[src],
+   12      and every balance non-negative.
+   13      Afterwards the sum of all balances is unchanged and no balance is negative.
+   14      """
+   15      new_src = bal[src] - amount
+   16      new_dst = bal[dst] + amount
+   17      bal[src] = new_src
+   18      bal[dst] = new_dst
+
+  > python run_tests.py transfer
+    pass  transfer([5, 0], 0, 1, 3)  -> [2, 3]  (expected [2, 3])
+    pass  transfer([4, 6, 1], 2, 0, 1)  -> [5, 6, 0]  (expected [5, 6, 0])
+    pass  transfer([7], 0, 0, 0)  -> [7]  (expected [7])
+    transfer.py: 3 of 3 passed
+
+  테스트 3개는 모두 통과한다.
+
+
+───────────────────────────────────────────────────────────────────────────────────────────────────
+  2 / 7   명세와 인코딩
+───────────────────────────────────────────────────────────────────────────────────────────────────
+
+  docstring 의 두 문장(전조건, 후조건)을 Lean 명세로 옮긴 것:
+
+  examples/transfer/.code-proof/breeze/transfer/Verify.lean  49–59행
+   49  def spec : Spec where
+   50    pre := fun σ =>
+   51      0 ≤ σ.gv "n" ∧
+   52      0 ≤ σ.gv "src_in" ∧ σ.gv "src_in" < σ.gv "n" ∧
+   53      0 ≤ σ.gv "dst_in" ∧ σ.gv "dst_in" < σ.gv "n" ∧
+   54      0 ≤ σ.gv "amount_in" ∧
+   55      σ.gv "amount_in" ≤ (σ.arr "bal")[(σ.gv "src_in").toNat]?.getD 0 ∧
+   56      (∀ k, k < (σ.arr "bal").length → 0 ≤ (σ.arr "bal")[k]?.getD 0)
+   57    post := fun σ e =>
+   58      (e.state.arr "bal").sum = (σ.arr "bal").sum ∧
+   59      (∀ k, k < (e.state.arr "bal").length → 0 ≤ (e.state.arr "bal")[k]?.getD 0)
+
+  함수를 LHL 언어로 옮긴 인코딩(파이썬처럼 두 잔액을 먼저 읽고 나중에 쓴다):
+
+  examples/transfer/.code-proof/breeze/transfer/Verify.lean  21–28행
+   21  def transfer : Proc where
+   22    params := ["src", "dst", "amount"]
+   23    locals := ["new_src", "new_dst"]
+   24    body :=
+   25      "new_src" ::= A "bal" (V "src") - V "amount" ;;
+   26      "new_dst" ::= A "bal" (V "dst") + V "amount" ;;
+   27      "bal" ⟦V "src"⟧ ::= V "new_src" ;;
+   28      "bal" ⟦V "dst"⟧ ::= V "new_dst"
+
+  인코딩과 명세는 증명을 쓰기 전에 해시로 고정했다(LEDGER.md 의 frozen 줄).
+  검사 스크립트는 이 해시가 다르면 컴파일하기 전에 실패로 판정한다.
+
+
+───────────────────────────────────────────────────────────────────────────────────────────────────
+  3 / 7   Lean 검사: 버그가 있는 함수
+───────────────────────────────────────────────────────────────────────────────────────────────────
+
+  examples/transfer/.code-proof/breeze/transfer/Verify.lean  99–103행
+   99  theorem transfer_not_ok : ¬ Holds spec prog := by
+  100    apply not_holds_of_runMain (n := 100) (hs := [])
+  101      (gv := vals [("n", 2), ("src_in", 0), ("dst_in", 0), ("amount_in", 3)])
+  102      (contents := arrs [("bal", [5, 0])])
+  103      (bad := fun e => decide ((e.state.arr "bal").sum ≠ 5))
+
+  > python tools/breeze_win.py check examples/transfer/.code-proof/breeze/transfer/Verify.lean
+    breeze-check: PASS transfer_not_ok (wp refutation)
+    breeze-win: the audit printed `breeze-audit: OK [Quot.sound, propext]`
+
+  검사에 걸린 시간 48초
+
+  판정은 반박(refutation): 명세가 성립하지 않는다는 정리를 커널이 받아들였다.
+  반례는 bal = [5, 0], src = dst = 0, amount = 3. 실행이 끝나면 bal = [8, 0] 이다.
+  같은 계좌로 옮기면 잔액 합계가 5에서 8로 늘어 후조건(합계 불변)을 어긴다.
+
+
+───────────────────────────────────────────────────────────────────────────────────────────────────
+  4 / 7   원본 파이썬에서 반례 재현
+───────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Lean 의 판정은 인코딩에 대한 것이므로, 수정하지 않은 원본으로 반례를 다시 실행한다.
+
+  > python tools/breeze_win.py replay examples/transfer/.code-proof/breeze/transfer
+    replay.py: REPRODUCED
+      transfer([5, 0], 0, 0, 3) leaves bal = [8, 0]: the sum goes from 5 to 8
+    breeze-replay: REPRODUCED
+
+  원본 transfer.py 에서도 합계가 5에서 8로 늘어난다.
+
+
+───────────────────────────────────────────────────────────────────────────────────────────────────
+  5 / 7   수정한 함수
+───────────────────────────────────────────────────────────────────────────────────────────────────
+
+  버그가 있는 함수(두 잔액을 먼저 읽고 나중에 쓴다):
+
+  examples/transfer/transfer.py  15–18행
+   15      new_src = bal[src] - amount
+   16      new_dst = bal[dst] + amount
+   17      bal[src] = new_src
+   18      bal[dst] = new_dst
+
+  수정한 함수(한 잔액씩 읽어 바로 쓴다):
+
+  examples/transfer/transfer_fixed.py  15–16행
+   15      bal[src] = bal[src] - amount
+   16      bal[dst] = bal[dst] + amount
+
+  > python run_tests.py transfer_fixed
+    pass  transfer([5, 0], 0, 1, 3)  -> [2, 3]  (expected [2, 3])
+    pass  transfer([4, 6, 1], 2, 0, 1)  -> [5, 6, 0]  (expected [5, 6, 0])
+    pass  transfer([7], 0, 0, 0)  -> [7]  (expected [7])
+    transfer_fixed.py: 3 of 3 passed
+
+  > python tools/breeze_win.py check examples/transfer/.code-proof/breeze/transfer_fixed/Verify.lean
+    breeze-check: PASS transfer_ok (wp proof)
+    breeze-win: the audit printed `breeze-audit: OK [Classical.choice, Quot.sound, propext]`
+
+  검사에 걸린 시간 42초
+
+  판정은 증명(proof): 전조건을 만족하는 모든 입력에서 실행이 결함 없이 끝나고
+  후조건(합계 불변, 음수 잔액 없음)을 만족한다는 정리 Holds spec prog 이다.
+
+
+───────────────────────────────────────────────────────────────────────────────────────────────────
+  6 / 7   명세 점검
+───────────────────────────────────────────────────────────────────────────────────────────────────
+
+  아무 일도 하지 않는 transfer 를 만들어 명세 ①이 이것을 걸러 내는지 본다.
+
+  examples/transfer/spec_check/transfer_noop.py  13–15행
+   13  def transfer(bal, src, dst, amount):
+   14      """Leave every balance as it was."""
+   15      return None
+
+  > PYTHONPATH=spec_check python run_tests.py transfer_noop
+    FAIL  transfer([5, 0], 0, 1, 3)  -> [5, 0]  (expected [2, 3])
+    FAIL  transfer([4, 6, 1], 2, 0, 1)  -> [4, 6, 1]  (expected [5, 6, 0])
+    pass  transfer([7], 0, 0, 0)  -> [7]  (expected [7])
+    transfer_noop.py: 1 of 3 passed
+
+  > lake env lean examples/transfer/spec_check/SpecGap.lean   (.claude/skills/code-proof/breeze/lean 에서)
+    'TransferSpecCheck.noop_meets_spec1' depends on axioms: [propext, Quot.sound]
+    'TransferSpecCheck.noop_fails_spec2' depends on axioms: [propext, Quot.sound]
+    'TransferSpecCheckBuggy.buggy_fails_spec2' depends on axioms: [propext, Quot.sound]
+
+  검사에 걸린 시간 8초
+
+  noop_meets_spec1   아무 일도 하지 않는 함수가 명세 ①(docstring 문장 2·3)을 만족한다.
+  noop_fails_spec2   첫 문장(옮긴다)까지 담은 명세 ②는 만족하지 않는다.
+  buggy_fails_spec2  버그가 있는 함수는 명세 ②도 만족하지 않는다.
+  
+  커널은 증명이 명세를 따르는지 검사한다. 명세가 의도를 다 담았는지는 사람이 본다.
+
+
+───────────────────────────────────────────────────────────────────────────────────────────────────
+  7 / 7   검사 스크립트가 받지 않는 증명
+───────────────────────────────────────────────────────────────────────────────────────────────────
+
+  임시 폴더에 Verify.lean 을 복사해 네 가지로 고쳐 넣었다. 예시 파일은 그대로다.
+  
+  증명을 비워 두고(sorry) 함수가 맞다고 주장
+  > python tools/breeze_win.py check <임시 폴더>/sorry/Verify.lean
+    breeze-check: FAIL form: `sorry` is not allowed in the file
+
+  공리를 하나 더해(axiom) 함수가 맞다고 주장
+  > python tools/breeze_win.py check <임시 폴더>/axiom/Verify.lean
+    breeze-check: FAIL form: `axiom` is not allowed in the file
+
+  명세에서 합계 불변 조건을 지워 약하게 바꿈
+  > python tools/breeze_win.py check <임시 폴더>/spec/Verify.lean
+    breeze-check: FAIL frozen: hash 9b4cb08f724c of the imports, encoding and spec differs from the last recorded 30ca40ce02be
+
+  수정한 함수의 증명을 그대로 두고 인코딩만 버그가 있는 함수로 바꿈(새로 고정)
+  > python tools/breeze_win.py check <임시 폴더>/borrowed/Verify.lean
+    breeze-check: FAIL compile (Verify.lean): 1 error(s)
+    CheckedRun.lean:165:4: error: Type mismatch
+
+  앞의 셋은 Lean 을 실행하기 전에, 마지막은 Lean 이 증명을 받아들이지 않아 실패한다.
+  통과하려면 고정한 명세 그대로, 표준 공리(propext, Quot.sound, Classical.choice) 외의
+  공리 없이 커널이 받아들이는 증명이 있어야 한다.
+
+
+───────────────────────────────────────────────────────────────────────────────────────────────────
+  7 / 7   정리
+───────────────────────────────────────────────────────────────────────────────────────────────────
+
+  버그가 있는 함수        테스트 3/3 통과 · Lean 반박(transfer_not_ok) · 원본에서 재현
+  수정한 함수             테스트 3/3 통과 · Lean 증명(transfer_ok)
+  아무 일도 안 하는 함수  테스트 1/3 통과 · 명세 ① 만족 · 명세 ② 불만족
+  
+  증명은 커널이 검사하므로 에이전트가 쓴 증명을 믿지 않아도 된다.
+  인코딩이 원본과 같은 일을 하는지와 명세가 의도를 다 담았는지는 커널이 보지 않는다.
+  이 예시에서는 원본과의 대조(입력 108개)와 반례 재현, 명세 점검으로 그 둘을 확인했다.
+
+  실시간 실행 11건 가운데 예상과 다른 것 0건
+  화면과 출력 기록: 시연/실행기록/20261217_062634

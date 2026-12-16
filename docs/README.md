@@ -20,6 +20,7 @@
 | [10-spec-gap.md](10-spec-gap.md) | 증명까지 통과한 명세에서 빠진 것과 그것을 찾은 과정 | 그림 10-1, 표 10-1 |
 | [11-related-work.md](11-related-work.md) | LHL 과 code-proof 가 놓인 연구 흐름 | — |
 | [12-windows.md](12-windows.md) | 이 예시를 윈도우 PC 에서 다시 실행하는 방법 | 표 12-1·12-2 |
+| [13-demo.md](13-demo.md) | 예시를 단계별로 다시 검사하는 시연과 검사 스크립트가 받지 않는 증명 | 그림 13-1, 표 13-1~13-3 |
 | [glossary.md](glossary.md) | 이 저장소가 쓰는 용어와 영어 원어, 출처 | 용어 표 |
 
 ## 읽는 순서
@@ -27,3 +28,4 @@
 - LHL 만 볼 때: [02](02-lhl-language.md) → [03](03-proof-methods.md) → [04](04-grading-and-trust.md) → [05](05-experiments.md)
 - 스킬 예시만 볼 때: [06](06-code-proof-skill.md) → [07](07-breeze.md) → [09](09-example-transfer.md) → [10](10-spec-gap.md)
 - 전체를 빨리 볼 때: [01](01-overview.md) → [06](06-code-proof-skill.md) → [09](09-example-transfer.md)
+- 시연할 때: [09](09-example-transfer.md) → [13](13-demo.md)

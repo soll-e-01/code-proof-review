@@ -185,4 +185,4 @@ breeze-replay: REPRODUCED
 - `examples/transfer/.code-proof/breeze/transfer/`: `Verify.lean`(21–39행, 49–59행, 97–112행), `REPORT.md`(10행, Evidence 절, Trust 표), `LEDGER.md`(Approximations, Native-run check, Compiles, Frozen 절), `difftest/make_cases.py`(17–36행)
 - `examples/transfer/.code-proof/breeze/transfer_fixed/`: `REPORT.md`(Evidence 절), `LEDGER.md`(Compiles 절 4–6행의 기록, Frozen 절)
 - `examples/transfer/.code-proof/breeze/transfer_fixed_spec2/`: `REPORT.md`(Evidence 절), `LEDGER.md`(Native-run check, Compiles 절)
-- [breeze/BREEZE.md](../vendor/code-proof/skills/code-proof/breeze/BREEZE.md): 원본과의 대조 순서(77행)
+- [breeze/BREEZE.md](https://github.com/facebookresearch/code-proof/blob/cfc4616452dbd273e2a14286441f40b89d174c9f/skills/code-proof/breeze/BREEZE.md): 원본과의 대조 순서(77행)

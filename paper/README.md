@@ -1,6 +1,6 @@
 # 리뷰 논문
 
-이 폴더에는 리뷰 논문의 최종 파일 `리뷰_LHL_code-proof.docx` 가 있다. 본문 3쪽, 참고문헌 1쪽으로 구성되고 그림 2개와 표 1개를 포함한다. 그림의 원본은 `figures/` 에, 본문의 원고는 `글_cp.txt` 에 있다. 그림 2개는 `docs/images/` 에도 같은 파일이 있다(`lhl-structure.png`, `transfer-spec.png`). 작성 과정은 저장소 뿌리의 [진행기록.md](../진행기록.md) 에 있다. 논문의 내용을 자세히 설명한 문서는 [docs/](../docs/README.md) 에 있다.
+이 폴더에는 리뷰 논문의 원고 `글_cp.txt` 와 그림의 원본(`figures/`)이 있다. 논문은 본문 3쪽, 참고문헌 1쪽으로 구성되고 그림 2개와 표 1개를 포함한다. 최종 Word 파일 `리뷰_LHL_code-proof.docx` 는 저장소에 두지 않는다(작성한 PC 의 문서보안이 Word 파일을 암호화해 저장한다). 그림 2개는 `docs/images/` 에도 같은 파일이 있다(`lhl-structure.png`, `transfer-spec.png`). 작성 과정을 적은 진행 기록(`진행기록.md`)도 저장소에 두지 않는다. 논문의 내용을 자세히 설명한 문서는 [docs/](../docs/README.md) 에 있다.
 
 ## 작업 기록
 

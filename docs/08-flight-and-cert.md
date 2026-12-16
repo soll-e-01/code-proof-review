@@ -20,6 +20,8 @@ Flight 와 Cert 는 code-proof 스킬에서 작업 기간이 며칠~몇 주인 �
 
 사례는 이름만 공개한 Project Z 다. 내부 C++ 코드 약 62k LOC 를 Lean 약 252k LOC 로 옮겨 버그를 여럿 찾았고 그 가운데 심각도가 높은 것도 있었다고 하지만, 수는 공개하지 않았고 메타가 스스로 보고한 내용이다. 블로그가 직접 적은 한계는 두 가지다. 검증의 가정을 사람이 검토하는 데 시간이 걸리고 그 가정은 프로젝트마다 다를 수 있다. 또 Flight 와 refinement 증명은 사람이 독립적으로 검토한 엄밀한 의미구조를 대신하지 못하고 보완한다.
 
+블로그는 Project Z 규모에서 증명하며 얻은 교훈을 둘로 정리한다. 첫째, 모듈을 명시적으로 나누면 증명 과정이 훨씬 자동으로 진행된다. 모듈 사이의 논리적 경계를 LLM 에 지시하지 않으면 증명이 쉽게 막힌다고 적는다. 둘째가 위에서 말한 검증 가정의 검토다(「there remains time-consuming human review of verification assumptions, which can be project specific」).
+
 ## Cert 가 증명하는 것
 
 Cert 의 바탕인 ProofCert 는 C 프로그램에 정의되지 않은 동작이 없고 기능 명세를 만족함을, CompCert 3.17 의 C 의미구조 `Csem` 을 Lean 으로 옮긴 것에 대해 증명한다. C 파일은 추출 도구를 거쳐 Lean 으로 들어간다. 정리는 두 가지다. `CSem_fun_safe` 는 전조건 `Pre` 를 만족하는 호출에서 `Csem` 의 정의되지 않은 동작이 없다는 것이고, `CSem_fun_spec_holds` 는 그런 호출이 끝나면 `Post` 가 성립한다는 것이다. 명제는 증명하기 전에 사람이 승인하고 고정한다. 스킬 문서는 다음 세 조건(non-vacuity)을 모두 통과한 명제만 주장으로 인정한다.
@@ -59,9 +61,9 @@ Cert 의 바탕인 ProofCert 는 C 프로그램에 정의되지 않은 동작이
 ## 출처
 
 - 메타 블로그 「Code Proof For Everybody」: 「Two Patches and a Proof」 절, 「LHL in the Wild: Cert, Flight, and Breeze」 절의 Flight·Cert 부분
-- [flight/FLIGHT.md](../vendor/code-proof/skills/code-proof/flight/FLIGHT.md): How the flight lane works 절(33–51행)
-- [cert/CERT.md](../vendor/code-proof/skills/code-proof/cert/CERT.md): 3절(30행), 4절(42–46행), 7절(70–76행), What the result means 절(93–96행)
-- [SKILL.md](../vendor/code-proof/skills/code-proof/SKILL.md): 갈래 설명(16–18행), Ground rules for all lanes 절(52행)
-- [code-proof 의 README.md](../vendor/code-proof/README.md): 갈래 표, 정리가 보장하는 것(7–17행), Requirements 절(54–59행), What you get back 절(77–79행)
-- [proofcert 의 README.md](../vendor/proofcert/README.md): 첫 단락(3–6행), Repository layout 절(32–37행)
+- [flight/FLIGHT.md](https://github.com/facebookresearch/code-proof/blob/cfc4616452dbd273e2a14286441f40b89d174c9f/skills/code-proof/flight/FLIGHT.md): How the flight lane works 절(33–51행)
+- [cert/CERT.md](https://github.com/facebookresearch/code-proof/blob/cfc4616452dbd273e2a14286441f40b89d174c9f/skills/code-proof/cert/CERT.md): 3절(30행), 4절(42–46행), 7절(70–76행), What the result means 절(93–96행)
+- [SKILL.md](https://github.com/facebookresearch/code-proof/blob/cfc4616452dbd273e2a14286441f40b89d174c9f/skills/code-proof/SKILL.md): 갈래 설명(16–18행), Ground rules for all lanes 절(52행)
+- [code-proof 의 README.md](https://github.com/facebookresearch/code-proof/blob/cfc4616452dbd273e2a14286441f40b89d174c9f/README.md): 갈래 표, 정리가 보장하는 것(7–17행), Requirements 절(54–59행), What you get back 절(77–79행)
+- [proofcert 의 README.md](https://github.com/facebookresearch/proofcert/blob/f1eefd7661ea377a7e7467a07a749886bf274939/README.md): 첫 단락(3–6행), Repository layout 절(32–37행)
 - 이 저장소의 실행 결과: `examples/shipped-recheck.md`

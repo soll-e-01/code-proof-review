@@ -1,0 +1,14 @@
+breeze-check: FAIL compile (Verify.lean): 1 error(s)
+<임시 폴더>\CheckedRun.lean:165:4: error: Type mismatch
+  h
+has type
+  Ensures (γ.arrs { name := "bal" })
+    (((γ.arrs { name := "bal" }).set s.toNat ((γ.arrs { name := "bal" })[s.toNat]?.getD 0 - m)).set d.toNat
+      ((if s.toNat = d.toNat ∧ s.toNat < (γ.arrs { name := "bal" }).length then
+          (γ.arrs { name := "bal" })[s.toNat]?.getD 0 - m
+        else (γ.arrs { name := "bal" })[d.toNat]?.getD 0) +
+        m))
+but is expected to have type
+  Ensures (γ.arrs { name := "bal" })
+    (((γ.arrs { name := "bal" }).set s.toNat ((γ.arrs { name := "bal" })[s.toNat]?.getD 0 - m)).set d.toNat
+      ((γ.arrs { name := "bal" })[d.toNat]?.getD 0 + m))

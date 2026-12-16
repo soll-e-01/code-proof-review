@@ -33,9 +33,11 @@
 
 「Two Patches and a Proof」는 Apache httpd 의 경로 순회(path traversal) 취약점을 예로 든다. CVE-2021-41773 의 첫 패치(2.4.50)는 불완전했고(CVE-2021-42013) 2.4.51 에서 다시 고쳤다. 메타는 Muse Code 와 Muse Wonder Full 모델로 2.4.51 의 C 코드에 대한 증명을 만들었다고 적는다. 증명한 성질은 이렇다. 명세가 다루는 모든 요청 경로에서, 요청 경로를 처리하는 코드가 일치를 찾아 돌아오면 결과는 `Alias` 에 설정한 디렉터리 뒤에 `.`·`..` 조각이 없는 접미사가 붙은 것이다. 블로그는 이것이 범위 안의 모든 입력에서 특정 보안 성질이 성립한다는 증명이고, 코드가 의도한 모든 일을 한다는 증명은 아니라고 적는다. 링크를 따라가는 것처럼 파일 시스템이 경로를 해석하는 방식은 증명이 다루지 않는다.
 
+「Leanified Hoare Logic」은 호어 트리플 `{precondition} code {postcondition}` 을 정렬 루틴의 명세로 설명한다. 예로 든 트리플은 `{A[n..m] is an array} sort(A,n,m) {A[n..m] is a sorted permutation of its initial values}` 이고, 블로그는 이것을 배열을 받아 프로그램이 끝나면 그 배열이 정렬되어 있다는 뜻으로 풀이한다. 트리플의 의미는 「For all terminating executions of the code, if the precondition is true of the start state then the postcondition is true of the end state and there are no runtime errors along the way」로 정의한다. 끝나는 실행만 다루고, 실행 중에 오류가 없어야 한다는 조건이 들어 있다. 이어지는 그림은 전조건을 만족하는 상태에서 시작한 실행이 후조건 안에서 끝나고, 전조건 밖에서 시작한 실행은 후조건 안에서 끝날 수도 있고 금지된 오류 상태에 이를 수도 있음을 보인다. 블로그는 LHL 을 Lean 에서 검사할 수 있게 만드는 방법을 설명하고, LHL 이 새로운 이론이 아니라고(「not a fancy new theory」) 적은 뒤 deep embedding 을 설명한다. 증명의 예로는 quicksort 를 든다. 이 저장소에서 LHL 의 `Holds` 가 무엇을 뜻하는지는 [02-lhl-language.md](02-lhl-language.md) 에 있다.
+
 「LHL in the Wild」는 세 갈래를 소개한다. Cert 는 CompCert 의미구조에 기반한 ProofCert 검증기로 순차 C 프로그램을 다루며, Apache 패치와 CVE 패치, Karatsuba, Dijkstra, Heapsort, fastLZ 를 검증했다고 한다. Flight 는 LLM 이 만든 C++ 의미구조를 컴파일러 적합성 시험으로 확인한다. Project Z 의 일부인 약 62k LOC 의 내부 C++ 코드가 Lean 약 252k LOC 로 옮겨졌고, 찾은 버그의 수는 적지 않았다. Breeze 는 프로그램을 LHL 언어로 바로 옮기는 갈래로, Project J 의 첫 회차에서 버그 수백 개를 찾았다고 한다. 버그가 더 나오지 않은 뒤에는 Flight 를 썼다. Project Z 와 Project J 는 메타가 이름만 밝힌 자체 보고다. 세 갈래는 [06-code-proof-skill.md](06-code-proof-skill.md), [07-breeze.md](07-breeze.md), [08-flight-and-cert.md](08-flight-and-cert.md) 에서 자세히 다룬다.
 
-부록 「LHL in the Lab」은 quicksort 한 예에서 의미구조 위의 증명에 1.38M 토큰, 검증 조건 생성기를 쓴 증명에 1.08M 토큰이 들었다고 적는다. 부록 「Proofs, Tests, and Vibes」는 증명의 한계를 다루며 「A proof is airtight, but only within its own world」라고 적는다. 이 부록의 설명으로는 증명이 다루는 프로그램과 의도가 모두 단순화한 것이고, 어느 쪽도 실제 시스템이나 사람의 생각 그 자체는 아니다.
+부록 「LHL in the Lab」은 quicksort 한 예에서 의미구조 위의 증명에 1.38M 토큰, 검증 조건 생성기를 쓴 증명에 1.08M 토큰이 들었다고 적는다. 부록 「Proofs, Tests, and Vibes」는 증명의 한계를 다루며 「A proof is airtight, but only within its own world」라고 적는다. 이 부록의 설명으로는 증명이 다루는 프로그램과 의도가 모두 단순화한 것이고, 어느 쪽도 실제 시스템이나 사람의 생각 그 자체는 아니다. 같은 부록은 「The most rigorous semantics will still have gaps」라고도 적는다.
 
 ## 세 갈래
 

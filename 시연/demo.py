@@ -9,7 +9,7 @@ Lean 검사 넷(버그가 있는 함수, 수정한 함수, 명세 점검, 받지
     python -I -X utf8 시연/demo.py --auto     # 멈추지 않고 끝까지(리허설)
 
 실행할 때마다 화면 내용과 명령 출력을 시연/실행기록/<시각>/ 에 남긴다.
-예시 파일은 고치지 않는다. 받지 않는 증명을 보이는 파일은 임시 폴더에 만들고 끝나면 지운다.
+예시 파일은 수정하지 않는다. 받지 않는 증명을 보이는 파일은 임시 폴더에 만들고 끝나면 지운다.
 """
 
 from __future__ import annotations
@@ -100,7 +100,7 @@ def header(no: int, total: int, title: str) -> None:
         print("\x1b[2J\x1b[H", end="")
     say()
     rule()
-    say(c("t", f"  {no} / {total}   {title}"))
+    say(c("t", f"  {no} / {total}   {title}" if no else f"  {title}"))
     rule()
     say()
 
@@ -265,11 +265,26 @@ def make_tampered() -> dict[str, Path]:
     weakened = verify.replace('    (e.state.arr "bal").sum = (σ.arr "bal").sum ∧\n', "", 1)
     assert weakened != verify
     put("spec", weakened)
+
+    # 수정한 함수의 Verify.lean 에서 인코딩만 버그가 있는 함수의 것으로 바꾸고 새로 고정한다.
+    # 증명은 그대로 두므로, 검사가 실패하는 이유는 증명이 이 인코딩에 맞지 않는 것뿐이다.
     fixed = (RUNS / "transfer_fixed" / "Verify.lean").read_text(encoding="utf-8")
-    fixed_proof = fixed[fixed.index("/-! ## Proof") :].replace(
-        "end BreezeRuns.TransferFixed", "end BreezeRuns.Transfer"
-    )
-    put("borrowed", head + fixed_proof)
+
+    def block(t: str) -> str:
+        a = t.index("def transfer : Proc where")
+        return t[a : t.index("def main : Proc where", a)]
+
+    borrowed = fixed.replace(block(fixed), block(verify), 1)
+    self_move = "example : result [5, 0] 0 0 3 = some [5, 0] := by decide\n"
+    assert self_move in borrowed
+    borrowed = borrowed.replace(self_move, "", 1)  # 수정한 함수에만 맞는 테스트 확인 한 줄
+    d = TMP / "borrowed"
+    d.mkdir()
+    (d / "Verify.lean").write_text(borrowed, encoding="utf-8")
+    rc, text, _ = run([PY, "-I", "-X", "utf8", TOOL, "check", "--freeze", str(d / "Verify.lean")], ROOT)
+    digest = text.strip().splitlines()[-1] if text.strip() else ""
+    (d / "LEDGER.md").write_text(f"# borrowed\n\nfrozen: {digest}\n", encoding="utf-8")
+    out["borrowed"] = d / "Verify.lean"
     return out
 
 
@@ -367,7 +382,7 @@ def main() -> int:
     note("docstring 의 두 문장(전조건, 후조건)을 Lean 명세로 옮긴 것:")
     say()
     show(v, find(v, "def spec : Spec"), find(v, "(∀ k, k < (e.state.arr"), {find(v, '(e.state.arr "bal").sum')})
-    note("함수를 LHL 언어로 옮긴 인코딩(파이썬처럼 두 잔액을 먼저 읽고 나중에 쓴다):")
+    note("함수를 LHL 언어로 옮긴 인코딩(파이썬처럼 두 원소를 먼저 읽고 나중에 쓴다):")
     say()
     show(v, find(v, "def transfer : Proc"), find(v, '"bal" ⟦V "dst"⟧'))
     note(
@@ -384,7 +399,7 @@ def main() -> int:
     note(
         "판정은 반박(refutation): 명세가 성립하지 않는다는 정리를 커널이 받아들였다.",
         "반례는 bal = [5, 0], src = dst = 0, amount = 3. 실행이 끝나면 bal = [8, 0] 이다.",
-        "같은 계좌로 옮기면 잔액 합계가 5에서 8로 늘어 후조건(합계 불변)을 어긴다.",
+        "같은 계좌로 옮기면 원소의 합이 5에서 8로 늘어 후조건(원소의 합은 그대로)을 어긴다.",
     )
     pause()
 
@@ -399,16 +414,16 @@ def main() -> int:
         ROOT,
         "breeze-replay: REPRODUCED",
     )
-    note("원본 transfer.py 에서도 합계가 5에서 8로 늘어난다.")
+    note("원본 transfer.py 에서도 원소의 합이 5에서 8로 늘어난다.")
     pause()
 
     # 5. 수정한 함수
     header(5, total, "수정한 함수")
     ff = EX / "transfer_fixed.py"
-    note("버그가 있는 함수(두 잔액을 먼저 읽고 나중에 쓴다):")
+    note("버그가 있는 함수(두 원소를 먼저 읽고 나중에 쓴다):")
     say()
     show(tf, find(tf, "new_src = bal[src]"), find(tf, "bal[dst] = new_dst"))
-    note("수정한 함수(한 잔액씩 읽어 바로 쓴다):")
+    note("수정한 함수(원소를 하나씩 읽어 바로 쓴다):")
     say()
     show(ff, find(ff, "bal[src] = bal[src]"), find(ff, "bal[dst] = bal[dst]"), {find(ff, "bal[src] = bal[src]"), find(ff, "bal[dst] = bal[dst]")})
     results["tests_fixed"] = quick(
@@ -421,7 +436,7 @@ def main() -> int:
     results["check_fixed"] = wait_show(jobs[1])
     note(
         "판정은 증명(proof): 전조건을 만족하는 모든 입력에서 실행이 결함 없이 끝나고",
-        "후조건(합계 불변, 음수 잔액 없음)을 만족한다는 정리 Holds spec prog 이다.",
+        "후조건(원소의 합은 그대로, 음수인 원소 없음)을 만족한다는 정리 Holds spec prog 이다.",
     )
     pause()
 
@@ -452,11 +467,11 @@ def main() -> int:
 
     # 7. 검사 스크립트가 받지 않는 증명
     header(7, total, "검사 스크립트가 받지 않는 증명")
-    note("임시 폴더에 버그가 있는 함수의 Verify.lean 을 복사해 네 가지로 고쳐 넣었다.", "")
+    note("임시 폴더에 Verify.lean 을 복사해 네 가지로 고쳐 넣었다. 예시 파일은 그대로다.", "")
     cases = [
         ("sorry", "증명을 비워 두고(sorry) 함수가 맞다고 주장", "FAIL form"),
         ("axiom", "공리를 하나 더해(axiom) 함수가 맞다고 주장", "FAIL form"),
-        ("spec", "명세에서 합계 불변 조건을 지워 약하게 바꿈", "FAIL frozen"),
+        ("spec", "명세에서 원소의 합이 그대로라는 조건을 지워 약하게 바꿈", "FAIL frozen"),
     ]
     for name, what, expect in cases:
         say(c("b", f"  {what}"))
@@ -466,7 +481,7 @@ def main() -> int:
         first = text.strip().splitlines()[0] if text.strip() else text
         print_output(first)
         results[f"tamper_{name}"] = rc == 1 and expect in first
-    say(c("b", "  수정한 함수의 증명을 그대로 붙여 버그가 있는 함수가 맞다고 주장"))
+    say(c("b", "  수정한 함수의 증명을 그대로 두고 인코딩만 버그가 있는 함수로 바꿈(새로 고정)"))
     j = jobs[3]
     shown_cmd(j.display)
     t0 = time.time()
@@ -478,8 +493,9 @@ def main() -> int:
         print("\r" + " " * 50 + "\r", end="", flush=True)
     (LOG / f"{j.name}.txt").write_text(j.text, encoding="utf-8")
     rows = j.text.strip().splitlines()
-    first_err = next((r for r in rows if "error" in r), "")
-    print_output("\n".join([rows[0] if rows else ""] + ([first_err[:150]] if first_err else [])))
+    first_err = next((r for r in rows[1:] if ": error" in r), "")
+    first_err = re.sub(r"^.*[\\/](CheckedRun\.lean)", r"\1", first_err)[:150]
+    print_output("\n".join([rows[0] if rows else ""] + ([first_err] if first_err else [])))
     results["tamper_borrowed"] = j.ok(j.rc, j.text)
     if not results["tamper_borrowed"]:
         old = saved(j.name)
@@ -494,7 +510,7 @@ def main() -> int:
     pause()
 
     # 끝 화면
-    header(total, total, "정리")
+    header(0, total, "정리")
     note(
         pad("버그가 있는 함수", 24) + "테스트 3/3 통과 · Lean 반박(transfer_not_ok) · 원본에서 재현",
         pad("수정한 함수", 24) + "테스트 3/3 통과 · Lean 증명(transfer_ok)",

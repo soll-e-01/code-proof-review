@@ -1,0 +1,2 @@
+breeze-check: PASS transfer_ok (wp proof)
+breeze-win: the audit printed `breeze-audit: OK [Classical.choice, Quot.sound, propext]`

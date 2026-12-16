@@ -29,4 +29,4 @@ python -I -X utf8 tools/docs_figures.py
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\paper_build.ps1 -Body <txt> -Out <docx> [-Base <dir>]
 ```
 
-`breeze_win.py` 를 실행하기 전에 PATH 에 elan 의 `bin` 을 추가해야 한다. 이 도구에 대한 설명은 [docs/12-windows.md](../docs/12-windows.md) 에 있다. `figures.py` 와 `docs_figures.py` 는 matplotlib 을 사용한다. `term_check.py` 가 읽는 말뭉치는 [corpus/](../corpus/README.md) 에 있다.
+`breeze_win.py` 를 실행하기 전에 PATH 에 elan 의 `bin` 을 추가해야 한다. 이 도구에 대한 설명은 [docs/12-windows.md](../docs/12-windows.md) 에 있다. `figures.py` 와 `docs_figures.py` 는 matplotlib 을 사용한다. `term_check.py` 와 그것이 읽는 말뭉치(`corpus/`)는 저장소에 두지 않는다(말뭉치는 다른 문헌의 원문이다).

@@ -95,5 +95,5 @@ def spec : Spec where
 - `examples/transfer/.code-proof/breeze/transfer_fixed/`: `LEDGER.md`(Spec 표), `REPORT.md`(Later note)
 - `examples/transfer/.code-proof/breeze/transfer_fixed_spec2/`: `Verify.lean`(50–71행), `LEDGER.md`(Spec 표), `REPORT.md`
 - `examples/transfer/spec_check/`: `SpecGap.lean`(정리 127–215행), `README.md`, `transfer_noop.py`
-- [breeze/BREEZE.md](../vendor/code-proof/skills/code-proof/breeze/BREEZE.md): 3단계(75행)
-- [breeze/references/spec-patterns.md](../vendor/code-proof/skills/code-proof/breeze/references/spec-patterns.md): 13행, 17행, 42–52행
+- [breeze/BREEZE.md](https://github.com/facebookresearch/code-proof/blob/cfc4616452dbd273e2a14286441f40b89d174c9f/skills/code-proof/breeze/BREEZE.md): 3단계(75행)
+- [breeze/references/spec-patterns.md](https://github.com/facebookresearch/code-proof/blob/cfc4616452dbd273e2a14286441f40b89d174c9f/skills/code-proof/breeze/references/spec-patterns.md): 13행, 17행, 42–52행

@@ -1,0 +1,3 @@
+'TransferSpecCheck.noop_meets_spec1' depends on axioms: [propext, Quot.sound]
+'TransferSpecCheck.noop_fails_spec2' depends on axioms: [propext, Quot.sound]
+'TransferSpecCheckBuggy.buggy_fails_spec2' depends on axioms: [propext, Quot.sound]

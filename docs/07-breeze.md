@@ -88,9 +88,9 @@ Breeze 를 고르면 에이전트는 의미구조를 제안하고 이유를 설�
 
 ## 출처
 
-- [breeze/BREEZE.md](../vendor/code-proof/skills/code-proof/breeze/BREEZE.md): 첫 단락(5행), Semantics 절(13–24행), The run 절(54–110행), Automatic bug-hunting mode 절(112–122행), Claim boundary 절(124–126행)
-- [breeze/references/translation.md](../vendor/code-proof/skills/code-proof/breeze/references/translation.md): Ledger classes 절(7–16행)
-- [breeze/references/spec-patterns.md](../vendor/code-proof/skills/code-proof/breeze/references/spec-patterns.md): Where each part comes from 절(13행), The two spec checks 절(35–52행)
-- [breeze/references/report-template.md](../vendor/code-proof/skills/code-proof/breeze/references/report-template.md): Outcomes 절(9–18행)
-- [leanified-hoare-logic 의 docs/METHODS.md](../vendor/leanified-hoare-logic/docs/METHODS.md): wp 절(87행)
+- [breeze/BREEZE.md](https://github.com/facebookresearch/code-proof/blob/cfc4616452dbd273e2a14286441f40b89d174c9f/skills/code-proof/breeze/BREEZE.md): 첫 단락(5행), Semantics 절(13–24행), The run 절(54–110행), Automatic bug-hunting mode 절(112–122행), Claim boundary 절(124–126행)
+- [breeze/references/translation.md](https://github.com/facebookresearch/code-proof/blob/cfc4616452dbd273e2a14286441f40b89d174c9f/skills/code-proof/breeze/references/translation.md): Ledger classes 절(7–16행)
+- [breeze/references/spec-patterns.md](https://github.com/facebookresearch/code-proof/blob/cfc4616452dbd273e2a14286441f40b89d174c9f/skills/code-proof/breeze/references/spec-patterns.md): Where each part comes from 절(13행), The two spec checks 절(35–52행)
+- [breeze/references/report-template.md](https://github.com/facebookresearch/code-proof/blob/cfc4616452dbd273e2a14286441f40b89d174c9f/skills/code-proof/breeze/references/report-template.md): Outcomes 절(9–18행)
+- [leanified-hoare-logic 의 docs/METHODS.md](https://github.com/facebookresearch/leanified-hoare-logic/blob/1cd8c69c00f9295cbe2bd82861cafbd2684ea480/docs/METHODS.md): wp 절(87행)
 - 메타 블로그 「Code Proof For Everybody」: 「LHL in the Wild: Cert, Flight, and Breeze」 절의 Breeze 부분

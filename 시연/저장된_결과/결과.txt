@@ -1,0 +1,15 @@
+tests_buggy	예상대로
+check_buggy	예상대로
+replay	예상대로
+tests_fixed	예상대로
+check_fixed	예상대로
+tests_noop	예상대로
+specgap	예상대로
+tamper_sorry	예상대로
+tamper_axiom	예상대로
+tamper_spec	예상대로
+tamper_borrowed	예상대로
+검사_버그가있는함수	48초	rc=0
+검사_수정한함수	42초	rc=0
+명세점검_SpecGap	8초	rc=0
+받지않음_빌린증명	10초	rc=1

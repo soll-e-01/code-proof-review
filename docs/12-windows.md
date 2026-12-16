@@ -107,4 +107,4 @@ lake env lean <absolute path>/examples/transfer/spec_check/SpecGap.lean
 - `tools/breeze_win.py`: 머리 주석(1–29행)
 - `examples/shipped-recheck.md`
 - `examples/transfer/spec_check/README.md`(13–19행)
-- [code-proof 의 README.md](../vendor/code-proof/README.md): Install 절(23–30행), Requirements 절(54–59행)
+- [code-proof 의 README.md](https://github.com/facebookresearch/code-proof/blob/cfc4616452dbd273e2a14286441f40b89d174c9f/README.md): Install 절(23–30행), Requirements 절(54–59행)
