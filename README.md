@@ -41,7 +41,7 @@ code-proof-review/
 ├── paper/                리뷰 논문 원고(글_cp.txt), 그림(figures/), 사실표와 점검 기록
 ├── examples/
 │   └── transfer/         예시: 함수 2개, 테스트, Breeze 실행 3개, 명세 점검
-├── 시연/                 시연 스크립트(demo.py, 시연_시작.cmd), 발표 순서, 미리 실행한 결과
+├── 시연/                 시연 스크립트(demo.py), 윈도우·macOS 실행 스크립트, macOS 설치 스크립트, 발표 순서, 미리 실행한 결과
 ├── tools/                breeze_win.py, figures.py, docs_figures.py, paper_build.ps1, style/
 ├── vendor/               메타 저장소 3개(서브모듈)
 └── research/             조사 노트(사실 출처, 동향, 용어, 양식)
@@ -51,7 +51,7 @@ code-proof-review/
 
 ## 시연
 
-`시연/시연_시작.cmd`(윈도우) 또는 `python -I -X utf8 시연/demo.py` 로 `transfer` 예시를 7단계로 다시 검사한다. 테스트 실행, 버그가 있는 함수의 반박, 원본에서의 재현, 수정한 함수의 증명, 명세 점검을 차례로 보여 주고, 마지막 단계에서 `sorry` 로 비운 증명, 더한 `axiom`, 바꾼 명세, 맞지 않는 증명을 검사 스크립트가 받지 않는 것을 보여 준다. 단계와 출력은 [docs/13-demo.md](docs/13-demo.md), 발표 순서와 예상 질문은 [시연/시연순서.md](시연/시연순서.md) 에 있다.
+`시연/시연_시작.cmd`(윈도우), `시연/시연_시작.command`(macOS) 또는 `python3 -I -X utf8 시연/demo.py` 로 `transfer` 예시를 7단계로 다시 검사한다. macOS 에서는 처음 한 번 `bash 시연/맥_설치.sh` 가 서브모듈, elan, 스킬 복사, `lake build` 를 차례로 준비하고 시연을 한 번 끝까지 실행한다. 테스트 실행, 버그가 있는 함수의 반박, 원본에서의 재현, 수정한 함수의 증명, 명세 점검을 차례로 보여 주고, 마지막 단계에서 `sorry` 로 비운 증명, 더한 `axiom`, 바꾼 명세, 맞지 않는 증명을 검사 스크립트가 받지 않는 것을 보여 준다. 단계와 출력은 [docs/13-demo.md](docs/13-demo.md), 발표 순서와 예상 질문은 [시연/시연순서.md](시연/시연순서.md) 에 있다.
 
 ## 다시 실행하기
 

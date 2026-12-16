@@ -31,13 +31,31 @@ ROOT = HERE.parent
 EX = ROOT / "examples" / "transfer"
 RUNS = EX / ".code-proof" / "breeze"
 LEAN_PKG = ROOT / ".claude" / "skills" / "code-proof" / "breeze" / "lean"
-TOOL = "tools/breeze_win.py"
+WIN = os.name == "nt"
+TOOL = "tools/breeze_win.py"  # 윈도우: 스킬의 검사·재현 스크립트를 이 도구로 실행한다
+SKILL_BIN = ROOT / ".claude" / "skills" / "code-proof" / "breeze" / "bin"  # 맥·리눅스: 그대로 실행한다
+PYCMD = "python" if WIN else "python3"  # 화면에 보이는 명령의 이름
+CHECK = f"{PYCMD} tools/breeze_win.py check" if WIN else f"{PYCMD} .claude/skills/code-proof/breeze/bin/breeze_check.py"
+REPLAY = f"{PYCMD} tools/breeze_win.py replay" if WIN else f"{PYCMD} .claude/skills/code-proof/breeze/bin/breeze_replay.py"
 SAVED = HERE / "저장된_결과"
 AUTO = "--auto" in sys.argv
 PY = sys.executable
 
-ELAN = Path(os.environ.get("USERPROFILE", "")) / ".elan" / "bin"
+ELAN = Path.home() / ".elan" / "bin"
 os.environ["PATH"] = str(ELAN) + os.pathsep + os.environ.get("PATH", "")
+
+
+def check_argv(path: Path, freeze: bool = False) -> list[str]:
+    extra = ["--freeze"] if freeze else []
+    if WIN:
+        return [PY, "-I", "-X", "utf8", TOOL, "check", *extra, str(path)]
+    return [PY, "-I", "-X", "utf8", str(SKILL_BIN / "breeze_check.py"), *extra, str(path)]
+
+
+def replay_argv(run_dir: Path) -> list[str]:
+    if WIN:
+        return [PY, "-I", "-X", "utf8", TOOL, "replay", str(run_dir)]
+    return [PY, "-I", "-X", "utf8", str(SKILL_BIN / "breeze_replay.py"), str(run_dir)]
 
 STAMP = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
 LOG = HERE / "실행기록" / STAMP
@@ -281,7 +299,7 @@ def make_tampered() -> dict[str, Path]:
     d = TMP / "borrowed"
     d.mkdir()
     (d / "Verify.lean").write_text(borrowed, encoding="utf-8")
-    rc, text, _ = run([PY, "-I", "-X", "utf8", TOOL, "check", "--freeze", str(d / "Verify.lean")], ROOT)
+    rc, text, _ = run(check_argv(d / "Verify.lean", freeze=True), ROOT)
     digest = text.strip().splitlines()[-1] if text.strip() else ""
     (d / "LEDGER.md").write_text(f"# borrowed\n\nfrozen: {digest}\n", encoding="utf-8")
     out["borrowed"] = d / "Verify.lean"
@@ -291,13 +309,31 @@ def make_tampered() -> dict[str, Path]:
 # ── 시연 ──────────────────────────────────────────────────────────────────
 
 
+def preflight() -> list[str]:
+    missing = []
+    if not (SKILL_BIN / "breeze_check.py").is_file():
+        missing.append("스킬 설치(.claude/skills/code-proof)")
+    if shutil.which("lake") is None:
+        missing.append("Lean(elan 의 lake)")
+    if not (EX / "transfer.py").is_file():
+        missing.append("예시 파일(examples/transfer)")
+    return missing
+
+
 def main() -> int:
     enable_vt()
+    if COLOR and not WIN and not AUTO:
+        print("\x1b[8;46;124t", end="", flush=True)  # 맥 터미널 창을 시연에 맞는 크기로
+    missing = preflight()
+    if missing:
+        say(c("r", "  시연 준비가 덜 되었다: " + ", ".join(missing)))
+        say("  맥에서는 시연/맥_설치.sh, 윈도우에서는 README 의 「다시 실행하기」를 먼저 실행한다.")
+        return 2
     total = 7
     tampered = make_tampered()
 
     def check_cmd(path: Path) -> list[str]:
-        return [PY, "-I", "-X", "utf8", TOOL, "check", str(path)]
+        return check_argv(path)
 
     def rel(p: Path) -> str:
         return p.relative_to(ROOT).as_posix()
@@ -306,14 +342,14 @@ def main() -> int:
     jobs = [
         Job(
             "검사_버그가있는함수",
-            f"python {TOOL} check {rel(RUNS / 'transfer' / 'Verify.lean')}",
+            f"{CHECK} {rel(RUNS / 'transfer' / 'Verify.lean')}",
             check_cmd(RUNS / "transfer" / "Verify.lean"),
             ROOT,
             lambda rc, t: rc == 0 and "PASS transfer_not_ok (wp refutation)" in t,
         ),
         Job(
             "검사_수정한함수",
-            f"python {TOOL} check {rel(RUNS / 'transfer_fixed' / 'Verify.lean')}",
+            f"{CHECK} {rel(RUNS / 'transfer_fixed' / 'Verify.lean')}",
             check_cmd(RUNS / "transfer_fixed" / "Verify.lean"),
             ROOT,
             lambda rc, t: rc == 0 and "PASS transfer_ok (wp proof)" in t,
@@ -327,7 +363,7 @@ def main() -> int:
         ),
         Job(
             "받지않음_빌린증명",
-            f"python {TOOL} check <임시 폴더>/borrowed/Verify.lean",
+            f"{CHECK} <임시 폴더>/borrowed/Verify.lean",
             check_cmd(tampered["borrowed"]),
             ROOT,
             lambda rc, t: rc == 1 and "FAIL compile" in t,
@@ -368,7 +404,7 @@ def main() -> int:
     show(tf, find(tf, "def transfer"), find(tf, "bal[dst] = new_dst"))
     results["tests_buggy"] = quick(
         "테스트_버그가있는함수",
-        "python run_tests.py transfer",
+        f"{PYCMD} run_tests.py transfer",
         [PY, "-I", "-X", "utf8", "run_tests.py", "transfer"],
         EX,
         "3 of 3 passed",
@@ -409,8 +445,8 @@ def main() -> int:
     say()
     results["replay"] = quick(
         "재현",
-        f"python {TOOL} replay {rel(RUNS / 'transfer')}",
-        [PY, "-I", "-X", "utf8", TOOL, "replay", str(RUNS / "transfer")],
+        f"{REPLAY} {rel(RUNS / 'transfer')}",
+        replay_argv(RUNS / "transfer"),
         ROOT,
         "breeze-replay: REPRODUCED",
     )
@@ -428,7 +464,7 @@ def main() -> int:
     show(ff, find(ff, "bal[src] = bal[src]"), find(ff, "bal[dst] = bal[dst]"), {find(ff, "bal[src] = bal[src]"), find(ff, "bal[dst] = bal[dst]")})
     results["tests_fixed"] = quick(
         "테스트_수정한함수",
-        "python run_tests.py transfer_fixed",
+        f"{PYCMD} run_tests.py transfer_fixed",
         [PY, "-I", "-X", "utf8", "run_tests.py", "transfer_fixed"],
         EX,
         "3 of 3 passed",
@@ -449,7 +485,7 @@ def main() -> int:
     env = dict(os.environ, PYTHONPATH=str(EX / "spec_check"))
     results["tests_noop"] = quick(
         "테스트_아무일도안하는함수",
-        "PYTHONPATH=spec_check python run_tests.py transfer_noop",
+        f"PYTHONPATH=spec_check {PYCMD} run_tests.py transfer_noop",
         [PY, "-X", "utf8", "run_tests.py", "transfer_noop"],
         EX,
         "1 of 3 passed",
@@ -475,9 +511,9 @@ def main() -> int:
     ]
     for name, what, expect in cases:
         say(c("b", f"  {what}"))
-        rc, text, _ = run([PY, "-I", "-X", "utf8", TOOL, "check", str(tampered[name])], ROOT)
+        rc, text, _ = run(check_argv(tampered[name]), ROOT)
         (LOG / f"받지않음_{name}.txt").write_text(text, encoding="utf-8")
-        shown_cmd(f"python {TOOL} check <임시 폴더>/{name}/Verify.lean")
+        shown_cmd(f"{CHECK} <임시 폴더>/{name}/Verify.lean")
         first = text.strip().splitlines()[0] if text.strip() else text
         print_output(first)
         results[f"tamper_{name}"] = rc == 1 and expect in first

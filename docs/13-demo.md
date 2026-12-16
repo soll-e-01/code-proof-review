@@ -11,7 +11,11 @@ python -I -X utf8 시연/demo.py           # 단계마다 Enter
 python -I -X utf8 시연/demo.py --auto    # 멈추지 않고 끝까지
 ```
 
-필요한 환경은 [12-windows.md](12-windows.md) 와 같다(Lean 4.35.0, 스킬 설치와 `lake build`). 첫 화면이 뜰 때 Lean 검사 넷이 뒤에서 차례로 시작하고, 각 단계는 해당 검사가 끝나기를 기다렸다가 출력을 보여 준다.
+윈도우에서 필요한 환경은 [12-windows.md](12-windows.md) 와 같다(Lean 4.35.0, 스킬 설치와 `lake build`).
+
+macOS 에서는 처음 한 번 저장소 뿌리에서 `bash 시연/맥_설치.sh` 를 실행한다. 이 스크립트는 파이썬 3.11 이상이 있는지 보고, 서브모듈을 받고, elan 이 없으면 elan 의 설치 스크립트로 설치하고, 스킬을 `.claude/skills/code-proof/` 로 복사한 뒤 `lake build` 를 실행한다. Lean 툴체인을 처음 받을 때 디스크 약 3.3GB 가 필요하다. 마지막에 시연을 `--auto` 로 한 번 실행해 출력의 마지막 8줄을 보여 준다. 그다음부터는 Finder 에서 `시연/시연_시작.command` 를 두 번 누르거나 터미널에서 `python3 -I -X utf8 시연/demo.py` 를 실행한다. macOS 에서는 `tools/breeze_win.py` 를 쓰지 않고 스킬의 `breeze_check.py` 와 `breeze_replay.py` 를 그대로 실행하므로, 표 13-1 의 `breeze_win.py check`·`replay` 자리에 이 두 스크립트가 들어간다. 저장소는 `git clone` 으로 받는다. GitHub 에서 받는 ZIP 파일에는 서브모듈이 들어 있지 않다.
+
+첫 화면이 뜰 때 Lean 검사 넷이 뒤에서 차례로 시작하고, 각 단계는 해당 검사가 끝나기를 기다렸다가 출력을 보여 준다.
 
 ## 단계
 
@@ -76,6 +80,6 @@ flowchart LR
 
 ## 출처
 
-- `시연/demo.py`, `시연/시연_시작.cmd`, `시연/저장된_결과/기록.txt`
+- `시연/demo.py`, `시연/시연_시작.cmd`(윈도우), `시연/시연_시작.command`·`시연/맥_설치.sh`(macOS), `시연/저장된_결과/기록.txt`
 - [breeze_check.py](https://github.com/facebookresearch/code-proof/blob/cfc4616452dbd273e2a14286441f40b89d174c9f/skills/code-proof/breeze/bin/breeze_check.py): 머리 주석(검사 관문의 차례)
 - 실행 셋의 `REPORT.md`: `examples/transfer/.code-proof/breeze/*/REPORT.md`
